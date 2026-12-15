@@ -4,7 +4,7 @@ import { BUSINESS_CATALOG, INVESTMENT_CATALOG, LUXURY_CATALOG, PROPERTY_CATALOG,
 import { buyProperty, buyShares, dailyInvestmentValue, marketPrice, repayLoan, sellShares, takeLoan } from "./expansion";
 import { loadGame, saveGame } from "./save";
 import { buyLuxury, calculateNetWorth, dailyLuxuryUpkeep, empireRank, getWorldEvent } from "./world";
-import { achievementTitle, claimContract, contractProgress, ensureContracts, headquartersUpgradeCost, refreshAchievements, upgradeHeadquarters } from "./progression";
+import { achievementTitle, claimContract, contractProgress, ensureContracts, headquartersBusinessBonus, headquartersUpgradeCost, refreshAchievements, upgradeHeadquarters } from "./progression";
 
 const root = document.querySelector<HTMLDivElement>("#app");
 if (!root) throw new Error("App root was not found.");
@@ -31,7 +31,8 @@ function persist(): void {
 function render(): void {
   const baseOwned = state.businesses.reduce((sum, business) => sum + dailyBusinessProfit(business), 0);
   const worldEvent = getWorldEvent(state.day);
-  const owned = Math.round(baseOwned * worldEvent.businessMultiplier);
+  const managedOwned = Math.round(baseOwned * headquartersBusinessBonus(state.headquartersLevel));
+  const owned = Math.round(managedOwned * worldEvent.businessMultiplier);
   const luxuryUpkeep = dailyLuxuryUpkeep(state);
   const netWorth = calculateNetWorth(state);
   const rank = empireRank(netWorth);
