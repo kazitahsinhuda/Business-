@@ -17,7 +17,12 @@ export function loadGame(storage: Pick<Storage, "getItem"> = localStorage): Game
       debt: typeof legacy.debt === "number" && Number.isFinite(legacy.debt) && legacy.debt >= 0 ? legacy.debt : 0,
       worldEventId: typeof legacy.worldEventId === "string" ? legacy.worldEventId : "steady-market",
       luxuryAssets: Array.isArray(legacy.luxuryAssets) ? legacy.luxuryAssets.filter((id): id is string => typeof id === "string") : [],
-      prestige: typeof legacy.prestige === "number" && Number.isFinite(legacy.prestige) && legacy.prestige >= 0 ? legacy.prestige : 0
+      prestige: typeof legacy.prestige === "number" && Number.isFinite(legacy.prestige) && legacy.prestige >= 0 ? legacy.prestige : 0,
+      reputation: typeof legacy.reputation === "number" && Number.isFinite(legacy.reputation) && legacy.reputation >= 0 ? legacy.reputation : 0,
+      contracts: Array.isArray(legacy.contracts) ? legacy.contracts.filter((item) => item && typeof item.id === "string" && typeof item.target === "number" && typeof item.reward === "number") : [],
+      contractCycle: Number.isInteger(legacy.contractCycle) && (legacy.contractCycle ?? -1) >= 0 ? legacy.contractCycle! : 0,
+      headquartersLevel: Number.isInteger(legacy.headquartersLevel) && (legacy.headquartersLevel ?? -1) >= 0 && (legacy.headquartersLevel ?? 4) <= 3 ? legacy.headquartersLevel! : 0,
+      achievements: Array.isArray(legacy.achievements) ? legacy.achievements.filter((id): id is string => typeof id === "string") : []
     };
   } catch {
     return cloneInitialState();
