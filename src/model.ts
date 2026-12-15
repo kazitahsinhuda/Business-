@@ -31,6 +31,8 @@ export type PropertyHolding = Property & { purchasedOn: number };
 
 export type InvestmentHolding = { id: string; shares: number; averageCost: number };
 
+export type EmpireContract = { id: string; title: string; description: string; kind: "businesses" | "branches" | "properties" | "employees" | "net-worth"; target: number; reward: number; claimed: boolean };
+
 export type GameState = {
   version: 1;
   playerName: string;
@@ -46,6 +48,11 @@ export type GameState = {
   worldEventId: string;
   luxuryAssets: string[];
   prestige: number;
+  reputation: number;
+  contracts: EmpireContract[];
+  contractCycle: number;
+  headquartersLevel: number;
+  achievements: string[];
   log: string[];
 };
 
@@ -70,6 +77,11 @@ export const STARTING_STATE: GameState = {
   worldEventId: "steady-market",
   luxuryAssets: [],
   prestige: 0,
+  reputation: 0,
+  contracts: [],
+  contractCycle: 0,
+  headquartersLevel: 0,
+  achievements: [],
   log: ["Day 1: A new chapter begins. You have $1,200 and a steady job."]
 };
 
