@@ -55,6 +55,7 @@ export function buyLuxury(state: GameState, id: string): { ok: boolean; message:
   if (state.cash < item.price) return { ok: false, message: "Not enough cash for this purchase." };
   state.cash -= item.price;
   state.luxuryAssets.push(id);
+  refreshEmpireProgress(state);
   state.log.unshift(`Purchased ${item.name}. Daily upkeep: $${item.upkeep}.`);
   state.log = state.log.slice(0, 12);
   return { ok: true, message: `${item.name} is now yours.` };
@@ -62,5 +63,6 @@ export function buyLuxury(state: GameState, id: string): { ok: boolean; message:
 
 export function refreshEmpireProgress(state: GameState): void {
   const rank = empireRank(calculateNetWorth(state));
-  state.prestige = Math.max(state.prestige, rank.prestige);
+  const luxuryPrestige = state.luxuryAssets.reduce((sum, id) => sum + (LUXURY_CATALOG.find((item) => item.id === id)?.prestige ?? 0), 0);
+  state.prestige = Math.max(state.prestige, rank.prestige + luxuryPrestige);
 }
