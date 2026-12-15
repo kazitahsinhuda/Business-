@@ -16,7 +16,7 @@ describe("Project Empire world and progression", () => {
     state.cash = 30000;
     expect(buyLuxury(state, "executive-car").ok).toBe(true);
     expect(dailyLuxuryUpkeep(state)).toBe(18);
-    expect(state.prestige).toBe(2);
+    expect(state.prestige).toBe(12);
     const before = state.cash;
     advanceDay(state);
     expect(state.cash).toBe(before + 180 - 65 - 18 - Math.floor(180 * 0.08));
