@@ -1,6 +1,7 @@
 import "./style.css";
 import { advanceDay, buyBusiness, dailyBusinessProfit, hireEmployee, upgradeBusiness, upgradeCost } from "./economy";
-import { BUSINESS_CATALOG, type GameState } from "./model";
+import { BUSINESS_CATALOG, INVESTMENT_CATALOG, PROPERTY_CATALOG, type GameState } from "./model";
+import { buyProperty, buyShares, dailyInvestmentValue, marketPrice, repayLoan, sellShares, takeLoan } from "./expansion";
 import { loadGame, saveGame } from "./save";
 
 const root = document.querySelector<HTMLDivElement>("#app");
@@ -25,7 +26,11 @@ function persist(): void {
 
 function render(): void {
   const owned = state.businesses.reduce((sum, business) => sum + dailyBusinessProfit(business), 0);
-  const dailyNet = state.job.salary + owned - 65;
+  const propertyNet = state.properties.reduce((sum, property) => sum + property.rent - property.maintenance, 0);
+  const interest = Math.ceil(state.debt * 0.005);
+  const taxable = Math.max(0, state.job.salary + owned + propertyNet);
+  const dailyNet = state.job.salary + owned + propertyNet - 65 - interest - Math.floor(taxable * 0.08);
+  const portfolioValue = dailyInvestmentValue(state);
   root!.innerHTML = `
     <div class="shell">
       <header class="topbar">
@@ -47,7 +52,7 @@ function render(): void {
         <section class="stats-grid" aria-label="Your finances">
           <article class="stat-card cash-card"><span>AVAILABLE CASH</span><strong>${money(state.cash)}</strong><small>Ready to use</small></article>
           <article class="stat-card"><span>DAILY INCOME</span><strong class="positive">+${money(state.job.salary + owned)}</strong><small>Job + businesses</small></article>
-          <article class="stat-card"><span>DAILY NET</span><strong class="${dailyNet >= 0 ? "positive" : "negative"}">${dailyNet >= 0 ? "+" : ""}${money(dailyNet)}</strong><small>After $65 living costs</small></article>
+          <article class="stat-card"><span>DAILY NET</span><strong class="${dailyNet >= 0 ? "positive" : "negative"}">${dailyNet >= 0 ? "+" : ""}${money(dailyNet)}</strong><small>After costs, tax & interest</small></article>
         </section>
 
         <section class="columns">
@@ -69,6 +74,44 @@ function render(): void {
                   <div class="profit"><strong class="${dailyBusinessProfit(business) >= 0 ? "positive" : "negative"}">${dailyBusinessProfit(business) >= 0 ? "+" : ""}${money(dailyBusinessProfit(business))}</strong><span>daily net</span></div>
                   <div class="business-actions"><button class="secondary" data-action="hire" data-id="${business.id}">Hire team</button><button class="secondary" data-action="upgrade" data-id="${business.id}">Upgrade · ${money(upgradeCost(business))}</button></div>
                 </article>`).join("") : `<div class="empty-state"><div class="empty-icon">＋</div><strong>Your empire is waiting.</strong><p>Buy your first business below and start earning beyond your salary.</p></div>`}
+            </section>
+
+
+            <section class="panel expansion-panel">
+              <div class="section-heading"><div><p class="eyebrow">PHASE 03 · REAL ESTATE</p><h2>Property portfolio</h2></div><span class="count">${state.properties.length} owned</span></div>
+              <p class="muted">Purchase homes and commercial units. They earn rent daily, but maintenance is always due.</p>
+              ${state.properties.length ? state.properties.map((property) => `<article class="expansion-row"><div><strong>${escapeHtml(property.name)}</strong><span>${escapeHtml(property.type)} · Bought day ${property.purchasedOn}</span></div><b class="positive">+${money(property.rent - property.maintenance)}<small>/day net</small></b></article>`).join("") : ""}
+              <div class="catalog-grid">
+                ${PROPERTY_CATALOG.map((property) => {
+                  const ownedProperty = state.properties.some((item) => item.id === property.id);
+                  return `<article class="catalog-card"><strong>${escapeHtml(property.name)}</strong><span>${escapeHtml(property.type)}</span><b>${money(property.purchaseCost)}</b><small>Rent ${money(property.rent)} · upkeep ${money(property.maintenance)} / day</small><button class="buy-button" data-action="property" data-id="${property.id}" ${ownedProperty || state.cash < property.purchaseCost ? "disabled" : ""}>${ownedProperty ? "Owned" : state.cash < property.purchaseCost ? "Not enough cash" : "Buy property"}</button></article>`;
+                }).join("")}
+              </div>
+            </section>
+
+            <section class="panel expansion-panel">
+              <div class="section-heading"><div><p class="eyebrow">PHASE 04 · FINANCIAL SYSTEM</p><h2>Loans & cash flow</h2></div><span class="tag">8% income tax</span></div>
+              <div class="finance-summary"><div><span>Outstanding debt</span><strong class="${state.debt > 0 ? "negative" : "positive"}">${money(state.debt)}</strong></div><div><span>Daily interest (0.5%)</span><strong>${money(Math.ceil(state.debt * 0.005))}</strong></div></div>
+              <p class="muted">Loans give you cash now, but interest is charged every day. Borrow carefully; total debt is capped at $10,000.</p>
+              <div class="loan-actions">
+                <button class="secondary" data-action="loan" data-amount="500">Borrow $500</button>
+                <button class="secondary" data-action="loan" data-amount="1000">Borrow $1,000</button>
+                <button class="secondary" data-action="loan" data-amount="2000">Borrow $2,000</button>
+                <button class="secondary" data-action="loan" data-amount="3000">Borrow $3,000</button>
+                <button class="secondary" data-action="repay" data-amount="500" ${state.debt <= 0 || state.cash < 500 ? "disabled" : ""}>Repay $500</button>
+                <button class="secondary" data-action="repay" data-amount="1000" ${state.debt <= 0 || state.cash < 1000 ? "disabled" : ""}>Repay $1,000</button>
+              </div>
+            </section>
+
+            <section class="panel expansion-panel">
+              <div class="section-heading"><div><p class="eyebrow">PHASE 05 · INVESTMENTS</p><h2>Market exchange</h2></div><span class="count">Portfolio ${money(portfolioValue)}</span></div>
+              <p class="muted">Prices move each game day. Funds are steadier; individual sectors can swing more sharply. Returns are never guaranteed.</p>
+              ${INVESTMENT_CATALOG.map((item) => {
+                const holding = state.investments.find((entry) => entry.id === item.id);
+                const price = marketPrice(item.id, state.day);
+                const value = holding ? holding.shares * price : 0;
+                return `<article class="market-investment"><div class="market-investment-head"><div><strong>${escapeHtml(item.name)}</strong><span>${item.risk} risk · ${holding?.shares ?? 0} shares</span></div><b>${money(price)}<small>/ share</small></b></div>${holding ? `<div class="holding-line">Value ${money(value)} · Average cost ${money(holding.averageCost)}</div>` : ""}<div class="business-actions"><button class="secondary" data-action="invest" data-id="${item.id}" ${state.cash < price ? "disabled" : ""}>Buy 1 share</button><button class="secondary" data-action="sell" data-id="${item.id}" ${!holding ? "disabled" : ""}>Sell 1 share</button></div></article>`;
+              }).join("")}
             </section>
 
             <section class="panel">
@@ -109,6 +152,11 @@ root.addEventListener("click", (event) => {
   else if (action === "buy" && id) result = buyBusiness(state, id);
   else if (action === "upgrade" && id) result = upgradeBusiness(state, id);
   else if (action === "hire" && id) result = hireEmployee(state, id);
+  else if (action === "property" && id) result = buyProperty(state, id);
+  else if (action === "invest" && id) result = buyShares(state, id, 1);
+  else if (action === "sell" && id) result = sellShares(state, id, 1);
+  else if (action === "loan") result = takeLoan(state, Number(target.dataset.amount));
+  else if (action === "repay") result = repayLoan(state, Number(target.dataset.amount));
   else return;
   notice = result.message;
   persist();
