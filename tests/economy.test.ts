@@ -46,9 +46,18 @@ describe("Project Empire economy", () => {
     expect(state.day).toBe(8);
   });
 
+  it("hires staff and charges the signing cost", () => {
+    const state = cloneInitialState();
+    buyBusiness(state, "coffee-cart");
+    expect(hireEmployee(state, "coffee-cart").ok).toBe(true);
+    expect(state.cash).toBe(150);
+    expect(state.businesses[0].employees).toBe(2);
+  });
+
   it("requires cash before hiring or upgrading", () => {
     const state = cloneInitialState();
     buyBusiness(state, "coffee-cart");
+    state.cash = 100;
     expect(hireEmployee(state, "coffee-cart").ok).toBe(false);
     expect(upgradeBusiness(state, "coffee-cart").ok).toBe(false);
   });
