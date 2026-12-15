@@ -13,6 +13,7 @@ let state: GameState = loadGame();
 ensureContracts(state);
 refreshAchievements(state);
 let notice = "Your next move is yours to make.";
+let activeScreen: "city" | "business" | "finance" | "empire" = "city";
 
 function money(value: number): string {
   return "$" + Math.round(value).toLocaleString("en-US");
@@ -217,12 +218,57 @@ function render(): void {
           </aside>
         </section>
       </main>
+      <nav class="game-nav" aria-label="Game navigation">
+        <button data-screen="city" class="active"><span>⌂</span>City</button>
+        <button data-screen="business"><span>▤</span>Business</button>
+        <button data-screen="finance"><span>◈</span>Finance</button>
+        <button data-screen="empire"><span>♛</span>Empire</button>
+      </nav>
       <footer><span>PROJECT EMPIRE</span><span>Build your future, one day at a time.</span></footer>
       <div class="toast" role="status" aria-live="polite">${escapeHtml(notice)}</div>
     </div>`;
+  applyScreen();
+}
+
+function applyScreen(): void {
+  const rootElement = root!;
+  const city = rootElement.querySelector(".city-game");
+  const stats = rootElement.querySelector(".stats-grid");
+  const hero = rootElement.querySelector(".hero");
+  const columns = rootElement.querySelector(".columns");
+  const panels = Array.from(rootElement.querySelectorAll<HTMLElement>(".main-column > .panel"));
+  const side = rootElement.querySelector<HTMLElement>(".side-column");
+  const advance = side?.querySelector(".advance-card");
+  const market = side?.querySelector(".market-panel");
+  const show = (element: Element | null, visible: boolean) => { if (element) (element as HTMLElement).hidden = !visible; };
+  const panelScreen = (panel: HTMLElement): string => {
+    const title = panel.querySelector("h2")?.textContent?.toLowerCase() ?? "";
+    if (title.includes("day job") || title.includes("business")) return "business";
+    if (title.includes("property") || title.includes("loans") || title.includes("market exchange") || title.includes("live the success")) return "finance";
+    return "empire";
+  };
+  show(city, activeScreen === "city");
+  show(hero, activeScreen === "city");
+  show(stats, activeScreen === "city" || activeScreen === "business" || activeScreen === "finance");
+  show(columns, activeScreen !== "city");
+  panels.forEach((panel) => show(panel, panelScreen(panel) === activeScreen));
+  show(side, activeScreen === "business");
+  show(advance, activeScreen === "city" || activeScreen === "business");
+  show(market, activeScreen === "business");
+  rootElement.querySelectorAll<HTMLButtonElement>("[data-screen]").forEach((button) => {
+    const selected = button.dataset.screen === activeScreen;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-current", selected ? "page" : "false");
+  });
 }
 
 root.addEventListener("click", (event) => {
+  const screenButton = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-screen]");
+  if (screenButton?.dataset.screen) {
+    activeScreen = screenButton.dataset.screen as typeof activeScreen;
+    applyScreen();
+    return;
+  }
   const target = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-action]");
   if (!target || target.disabled) return;
   const action = target.dataset.action;
