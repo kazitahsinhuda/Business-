@@ -2,22 +2,33 @@
 
 A mobile-first 2D modern-world business and life simulator.
 
-## Current build
-- Player profile, starting cash, career progression and daily living costs.
-- Buy and operate businesses, hire staff, improve operations and grow daily profit.
-- Local autosave with versioned save data.
-- Responsive interface designed for phones and desktop browsers.
+## Implemented systems
+
+- **Phase 0 — Foundation:** TypeScript + Vite, responsive interface, local versioned saves, automated checks and Android APK workflow.
+- **Phase 1 — Career:** Player profile, starting cash, job, salary, promotions, daily calendar and living costs.
+- **Phase 2 — Business:** Acquire businesses, hire staff, upgrade operations and calculate daily profit.
+- **Phase 3 — Real estate:** Purchase residential and commercial properties; collect rent and pay maintenance.
+- **Phase 4 — Financial systems:** Daily income tax, loans, debt limits, interest and repayments.
+- **Phase 5 — Investments:** Buy and sell fund/sector shares; prices change with the in-game day and risk level.
 
 ## Run locally
+
 ```bash
 npm install
 npm run dev
 ```
 
-## Checks
+## Verify and build
+
 ```bash
 npm test
 npm run build
 ```
 
-The Android wrapper and cloud APK workflow will be added as part of the project build pipeline.
+Android debug APKs are built by the **Build Project Empire APK** GitHub Actions workflow. Open the Actions tab, select a successful run, then download the `project-empire-debug-apk` artifact.
+
+## Save data
+
+The game saves locally in the browser/WebView. Older version-1 saves are migrated with empty property and investment portfolios and zero debt; existing career and business progress is preserved.
+
+This is an early playable foundation. Economy balancing, richer simulation, additional locations, and more content remain in development.
