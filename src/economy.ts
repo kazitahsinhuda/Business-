@@ -1,0 +1,88 @@
+import { BUSINESS_CATALOG, type Business, type GameState } from "./model";
+
+export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
+
+function addLog(state: GameState, message: string): void {
+  state.log.unshift(message);
+  state.log = state.log.slice(0, 12);
+}
+
+export function buyBusiness(state: GameState, catalogId: string): ActionResult {
+  const item = BUSINESS_CATALOG.find((entry) => entry.id === catalogId);
+  if (!item) return { ok: false, message: "That business is not available." };
+  if (state.businesses.some((business) => business.id === item.id)) {
+    return { ok: false, message: "You already own this business." };
+  }
+  if (state.cash < item.purchaseCost) return { ok: false, message: "Not enough cash yet." };
+
+  state.cash -= item.purchaseCost;
+  const business: Business = { ...item, level: 1, employees: 1 };
+  state.businesses.push(business);
+  addLog(state, `You opened ${business.name}. Your first business is live!`);
+  return { ok: true, message: `${business.name} is now yours.` };
+}
+
+export function upgradeBusiness(state: GameState, id: string): ActionResult {
+  const business = state.businesses.find((entry) => entry.id === id);
+  if (!business) return { ok: false, message: "Business not found." };
+  const cost = Math.round(business.purchaseCost * (0.55 + business.level * 0.25));
+  if (state.cash < cost) return { ok: false, message: `Upgrade costs $${cost}.` };
+  state.cash -= cost;
+  business.level += 1;
+  addLog(state, `${business.name} upgraded to level ${business.level}.`);
+  return { ok: true, message: `${business.name} upgraded.` };
+}
+
+export function hireEmployee(state: GameState, id: string): ActionResult {
+  const business = state.businesses.find((entry) => entry.id === id);
+  if (!business) return { ok: false, message: "Business not found." };
+  if (business.employees >= 8) return { ok: false, message: "This location has reached its team limit." };
+  const signingCost = 100 + business.employees * 50;
+  if (state.cash < signingCost) return { ok: false, message: `Hiring requires $${signingCost} upfront.` };
+  state.cash -= signingCost;
+  business.employees += 1;
+  addLog(state, `You hired a team member at ${business.name}.`);
+  return { ok: true, message: "New team member hired." };
+}
+
+export function advanceDay(state: GameState): ActionResult {
+  const salary = state.job.salary;
+  const livingCosts = 65;
+  const businessIncome = state.businesses.reduce((total, business) => {
+    const scale = 1 + (business.level - 1) * 0.55;
+    const extraWages = Math.max(0, business.employees - 1) * 28;
+    return total + Math.round(business.revenue * scale - business.supplies * scale - business.wages - extraWages);
+  }, 0);
+
+  const net = salary + businessIncome - livingCosts;
+  state.cash += net;
+  state.lifetimeEarnings += Math.max(0, salary + businessIncome);
+  state.day += 1;
+  state.daysInRole += 1;
+
+  if (state.daysInRole >= state.job.promotionDays) {
+    const previous = state.job.title;
+    state.job = {
+      title: state.job.nextTitle,
+      salary: state.job.nextSalary,
+      nextTitle: "Department Manager",
+      nextSalary: Math.round(state.job.nextSalary * 1.35),
+      promotionDays: 12
+    };
+    state.daysInRole = 0;
+    addLog(state, `Promotion! ${previous} → ${state.job.title}. Daily salary is now $${state.job.salary}.`);
+  }
+
+  addLog(state, `Day ${state.day}: salary +$${salary}, business net ${businessIncome >= 0 ? "+" : ""}$${businessIncome}, living costs -$65. Net ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.`);
+  return { ok: true, message: `A new day begins. Net change: ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.` };
+}
+
+export function dailyBusinessProfit(business: Business): number {
+  const scale = 1 + (business.level - 1) * 0.55;
+  const extraWages = Math.max(0, business.employees - 1) * 28;
+  return Math.round(business.revenue * scale - business.supplies * scale - business.wages - extraWages);
+}
+
+export function upgradeCost(business: Business): number {
+  return Math.round(business.purchaseCost * (0.55 + business.level * 0.25));
+}
