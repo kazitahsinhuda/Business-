@@ -12,7 +12,9 @@ A mobile-first 2D modern-world business and life simulator.
 - **Phase 5 — Investments:** Buy and sell fund/sector shares; prices change with the in-game day and risk level.
 - **Phase 6 — Living world:** Rotating city conditions affect business income and create changing daily reports.
 - **Phase 7 — Luxury & lifestyle:** Purchase premium vehicles, homes and collectibles; each asset has ongoing upkeep.
-- **Phase 8 — Endless empire:** Track estimated net worth, prestige points and rising business ranks with no fixed ending.
+- **Phase 8 — Endless empire:** Open repeatable business branches, track estimated net worth and prestige, and climb rising business ranks with no fixed ending.
+- **Phase 9 — Contracts & reputation:** Complete rotating client objectives for cash rewards and reputation; progress is measured from your actual company assets and operations.
+- **Phase 10 — Empire headquarters:** Upgrade a central headquarters for company-wide business efficiency, unlock achievements and build permanent reputation.
 
 ## Run locally
 
@@ -32,6 +34,6 @@ Android debug APKs are built by the **Build Project Empire APK** GitHub Actions 
 
 ## Save data
 
-The game saves locally in the browser/WebView. Older version-1 saves are migrated with empty property, investment and luxury portfolios, zero debt and default world state; existing career and business progress is preserved.
+The game saves locally in the browser/WebView. Older saves are migrated with defaults for property, investments, debt, world events, luxury assets, contracts, reputation, headquarters and achievements; existing career and business progress is preserved.
 
 This is an early playable foundation. Economy balancing, richer simulation, additional locations, and more content remain in development.
