@@ -28,6 +28,32 @@ function persist(): void {
   if (!saveGame(state)) notice = "Save unavailable on this device. Check browser storage settings.";
 }
 
+function cityScene(current: GameState): string {
+ const owned = new Set(current.businesses.map((b) => b.id));
+ const spots = [{id:"coffee-cart",x:18,y:66,icon:"☕"},{id:"corner-store",x:50,y:53,icon:"▦"},{id:"design-studio",x:79,y:66,icon:"✦"}];
+ return `
+ <section class="city-game">
+  <div class="city-game-head"><div><p class="eyebrow">LIVE CITY · DAY ${current.day}</p><h2>Welcome to <span>New Crest</span></h2><p>Tap a glowing pin to build your empire.</p></div><div class="city-weather">☀ 24°<small>Clear skies</small></div></div>
+  <div class="city-viewport">
+   <svg class="city-map" viewBox="0 0 900 430" role="img" aria-label="Isometric city with shops, offices, roads and moving traffic">
+    <defs><linearGradient id="grass" x2="1" y2="1"><stop stop-color="#b2ce87"/><stop offset="1" stop-color="#4c8a70"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#9bd9dc"/><stop offset="1" stop-color="#376b85"/></linearGradient><linearGradient id="wall" x2="1" y2="1"><stop stop-color="#f2c58d"/><stop offset="1" stop-color="#b56e4d"/></linearGradient></defs>
+    <rect width="900" height="430" fill="url(#grass)"/><path d="M-30 265L310 65L950 300L610 500Z" fill="#3d505d"/><path d="M-30 265L610 500M310 65L950 300" stroke="#d8d8c1" stroke-width="3" stroke-dasharray="22 20"/>
+    <g opacity=".25" fill="#31596a"><path d="M30 0h80v150H30zM125 0h65v120h-65zM720 0h90v140h-90zM825 0h60v110h-60z"/></g>
+    <g><path d="M105 95l85-43 83 38-83 45z" fill="#d8e6e2"/><path d="M105 95l85 40v145l-85-42z" fill="#547d91"/><path d="M190 135l83-45v145l-83 45z" fill="#304d68"/><path d="M122 113l50 24v24l-50-24zm0 48l50 24v24l-50-24zm80-19l53-29v23l-53 29zm0 43l53-29v23l-53 29z" fill="url(#glass)"/><text x="190" y="82" text-anchor="middle" fill="white" font-size="12" font-weight="bold">OFFICES</text></g>
+    <g><path d="M350 190l90-47 92 42-90 49z" fill="#f4d5a6"/><path d="M350 190l92 44v110l-92-45z" fill="url(#wall)"/><path d="M442 234l90-49v111l-90 48z" fill="#955d4d"/><path d="M367 209l59 29v52l-59-29z" fill="#a7d9d4"/><path d="M456 247l58-32v51l-58 32z" fill="#b9e4df"/><path d="M350 190l90-47 92 42-90 49z" fill="#d96c50"/><text x="443" y="188" text-anchor="middle" fill="white" font-size="12" font-weight="bold">MARKET</text></g>
+    <g><path d="M625 260l72-37 76 34-73 39z" fill="#f7dcb0"/><path d="M625 260l75 36v88l-75-38z" fill="#c17b59"/><path d="M700 296l73-39v88l-73 39z" fill="#87594e"/><path d="M640 275l45 22v40l-45-22z" fill="#a8dbd6"/><path d="M714 304l45-25v39l-45 25z" fill="#b8e1dc"/><text x="700" y="258" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">CAFE</text></g>
+    <g fill="#347453"><circle cx="70" cy="190" r="27"/><circle cx="52" cy="204" r="17"/><circle cx="88" cy="207" r="18"/><circle cx="825" cy="140" r="28"/><circle cx="806" cy="155" r="17"/><circle cx="844" cy="158" r="18"/></g><g stroke="#76523a" stroke-width="9"><path d="M70 210v42M825 160v42"/></g>
+    <g class="city-car"><path d="M0 0l28-14 31 14-29 16z" fill="#efbd4e"/><path d="M0 0v12l30 15V16z" fill="#b97938"/><path d="M30 16v11l29-13V0z" fill="#945b31"/><path d="M9-2l18-9 20 9-18 10z" fill="#bce5e6"/></g>
+    <g class="city-car car-two"><path d="M0 0l24-12 27 12-25 14z" fill="#e5edf0"/><path d="M0 0v10l26 14V14z" fill="#728e9c"/><path d="M26 14v10l25-12V0z" fill="#526b7d"/></g>
+   </svg>
+   <div class="city-location-label label-office">🏢 BUSINESS DISTRICT</div><div class="city-location-label label-market">🛍️ MARKET STREET</div><div class="city-location-label label-cafe">☕ RIVERSIDE</div>
+   <div class="city-map-hud"><span><i></i> CITY ACTIVE</span><span>${current.businesses.length} BUSINESSES</span><span>${current.properties.length} PROPERTIES</span></div>
+   <div class="city-hotspots">${spots.map((s) => `<button class="city-hotspot ${owned.has(s.id) ? "is-owned" : ""}" style="left:${s.x}%;top:${s.y}%" data-action="buy" data-id="${s.id}" ${owned.has(s.id) ? "disabled" : ""}><span>${s.icon}</span><b>${owned.has(s.id) ? "OWNED" : "＋"}</b></button>`).join("")}</div>
+  </div>
+  <div class="city-legend"><span><i class="legend-owned"></i> Owned locations</span><span><i class="legend-open"></i> Available businesses</span><span class="city-tip">Tap a pin to acquire a location</span></div>
+ </section>`;
+}
+
 function render(): void {
   const baseOwned = state.businesses.reduce((sum, business) => sum + dailyBusinessProfit(business), 0);
   const worldEvent = getWorldEvent(state.day);
@@ -64,6 +90,8 @@ function render(): void {
           <article class="stat-card"><span>DAILY INCOME</span><strong class="positive">+${money(state.job.salary + owned)}</strong><small>Job + businesses</small></article>
           <article class="stat-card"><span>DAILY NET</span><strong class="${dailyNet >= 0 ? "positive" : "negative"}">${dailyNet >= 0 ? "+" : ""}${money(dailyNet)}</strong><small>After costs, tax & interest</small></article>
         </section>
+
+        ${cityScene(state)}
 
         <section class="columns">
           <div class="main-column">
