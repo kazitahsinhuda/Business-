@@ -1,4 +1,5 @@
 import { BUSINESS_CATALOG, type Business, type GameState } from "./model";
+import { dailyDebtInterest, dailyPropertyIncome } from "./expansion";
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -10,22 +11,18 @@ function addLog(state: GameState, message: string): void {
 export function buyBusiness(state: GameState, catalogId: string): ActionResult {
   const item = BUSINESS_CATALOG.find((entry) => entry.id === catalogId);
   if (!item) return { ok: false, message: "That business is not available." };
-  if (state.businesses.some((business) => business.id === item.id)) {
-    return { ok: false, message: "You already own this business." };
-  }
+  if (state.businesses.some((business) => business.id === item.id)) return { ok: false, message: "You already own this business." };
   if (state.cash < item.purchaseCost) return { ok: false, message: "Not enough cash yet." };
-
   state.cash -= item.purchaseCost;
-  const business: Business = { ...item, level: 1, employees: 1 };
-  state.businesses.push(business);
-  addLog(state, `You opened ${business.name}. Your first business is live!`);
-  return { ok: true, message: `${business.name} is now yours.` };
+  state.businesses.push({ ...item, level: 1, employees: 1 });
+  addLog(state, `You opened ${item.name}. Your first business is live!`);
+  return { ok: true, message: `${item.name} is now yours.` };
 }
 
 export function upgradeBusiness(state: GameState, id: string): ActionResult {
   const business = state.businesses.find((entry) => entry.id === id);
   if (!business) return { ok: false, message: "Business not found." };
-  const cost = Math.round(business.purchaseCost * (0.55 + business.level * 0.25));
+  const cost = upgradeCost(business);
   if (state.cash < cost) return { ok: false, message: `Upgrade costs $${cost}.` };
   state.cash -= cost;
   business.level += 1;
@@ -45,18 +42,28 @@ export function hireEmployee(state: GameState, id: string): ActionResult {
   return { ok: true, message: "New team member hired." };
 }
 
+export function dailyBusinessProfit(business: Business): number {
+  const scale = 1 + (business.level - 1) * 0.55;
+  const extraWages = Math.max(0, business.employees - 1) * 28;
+  return Math.round(business.revenue * scale - business.supplies * scale - business.wages - extraWages);
+}
+
+export function upgradeCost(business: Business): number {
+  return Math.round(business.purchaseCost * (0.55 + business.level * 0.25));
+}
+
 export function advanceDay(state: GameState): ActionResult {
   const salary = state.job.salary;
   const livingCosts = 65;
-  const businessIncome = state.businesses.reduce((total, business) => {
-    const scale = 1 + (business.level - 1) * 0.55;
-    const extraWages = Math.max(0, business.employees - 1) * 28;
-    return total + Math.round(business.revenue * scale - business.supplies * scale - business.wages - extraWages);
-  }, 0);
+  const businessIncome = state.businesses.reduce((total, business) => total + dailyBusinessProfit(business), 0);
+  const propertyNet = dailyPropertyIncome(state);
+  const interest = dailyDebtInterest(state);
+  const taxableIncome = Math.max(0, salary + businessIncome + propertyNet);
+  const taxes = Math.floor(taxableIncome * 0.08);
+  const net = salary + businessIncome + propertyNet - livingCosts - interest - taxes;
 
-  const net = salary + businessIncome - livingCosts;
   state.cash += net;
-  state.lifetimeEarnings += Math.max(0, salary + businessIncome);
+  state.lifetimeEarnings += Math.max(0, salary + businessIncome + propertyNet);
   state.day += 1;
   state.daysInRole += 1;
 
@@ -73,16 +80,6 @@ export function advanceDay(state: GameState): ActionResult {
     addLog(state, `Promotion! ${previous} → ${state.job.title}. Daily salary is now $${state.job.salary}.`);
   }
 
-  addLog(state, `Day ${state.day}: salary +$${salary}, business net ${businessIncome >= 0 ? "+" : ""}$${businessIncome}, living costs -$65. Net ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.`);
-  return { ok: true, message: `A new day begins. Net change: ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.` };
-}
-
-export function dailyBusinessProfit(business: Business): number {
-  const scale = 1 + (business.level - 1) * 0.55;
-  const extraWages = Math.max(0, business.employees - 1) * 28;
-  return Math.round(business.revenue * scale - business.supplies * scale - business.wages - extraWages);
-}
-
-export function upgradeCost(business: Business): number {
-  return Math.round(business.purchaseCost * (0.55 + business.level * 0.25));
+  addLog(state, `Day ${state.day}: salary +$${salary}, business +$${businessIncome}, property net +$${propertyNet}, living -$65, tax -$${taxes}, loan interest -$${interest}. Net ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.`);
+  return { ok: true, message: `New day. Net change: ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.` };
 }
