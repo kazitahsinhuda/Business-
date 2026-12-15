@@ -1,5 +1,6 @@
 import { BUSINESS_CATALOG, type Business, type GameState } from "./model";
 import { dailyDebtInterest, dailyPropertyIncome } from "./expansion";
+import { dailyLuxuryUpkeep, dailyWorldBusinessIncome, getWorldEvent, refreshEmpireProgress } from "./world";
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -55,17 +56,21 @@ export function upgradeCost(business: Business): number {
 export function advanceDay(state: GameState): ActionResult {
   const salary = state.job.salary;
   const livingCosts = 65;
-  const businessIncome = state.businesses.reduce((total, business) => total + dailyBusinessProfit(business), 0);
+  const baseBusinessIncome = state.businesses.reduce((total, business) => total + dailyBusinessProfit(business), 0);
+  const businessIncome = dailyWorldBusinessIncome(state, baseBusinessIncome);
+  const luxuryUpkeep = dailyLuxuryUpkeep(state);
+  const event = getWorldEvent(state.day);
   const propertyNet = dailyPropertyIncome(state);
   const interest = dailyDebtInterest(state);
   const taxableIncome = Math.max(0, salary + businessIncome + propertyNet);
   const taxes = Math.floor(taxableIncome * 0.08);
-  const net = salary + businessIncome + propertyNet - livingCosts - interest - taxes;
+  const net = salary + businessIncome + propertyNet - livingCosts - interest - taxes - luxuryUpkeep;
 
   state.cash += net;
   state.lifetimeEarnings += Math.max(0, salary + businessIncome + propertyNet);
   state.day += 1;
   state.daysInRole += 1;
+  refreshEmpireProgress(state);
 
   if (state.daysInRole >= state.job.promotionDays) {
     const previous = state.job.title;
@@ -80,6 +85,6 @@ export function advanceDay(state: GameState): ActionResult {
     addLog(state, `Promotion! ${previous} → ${state.job.title}. Daily salary is now $${state.job.salary}.`);
   }
 
-  addLog(state, `Day ${state.day}: salary +$${salary}, business +$${businessIncome}, property net +$${propertyNet}, living -$65, tax -$${taxes}, loan interest -$${interest}. Net ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.`);
-  return { ok: true, message: `New day. Net change: ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.` };
+  addLog(state, `Day ${state.day}: salary +$${salary}, business +$${businessIncome}, property net +${propertyNet}, living -$65, tax -${taxes}, loan interest -${interest}, luxury upkeep -${luxuryUpkeep}. ${event.name}: ${event.description} Net ${net >= 0 ? "+" : "-"}$${Math.abs(net)}.`);
+  return { ok: true, message: `New day. ${event.name}. Net change: ${net >= 0 ? "+" : "-"}${Math.abs(net)}.` };
 }
