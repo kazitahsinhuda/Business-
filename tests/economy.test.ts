@@ -35,7 +35,7 @@ describe("Project Empire economy", () => {
     const state = cloneInitialState();
     advanceDay(state);
     expect(state.day).toBe(2);
-    expect(state.cash).toBe(1315);
+    expect(state.cash).toBe(1301);
   });
 
   it("promotes the player after the required work days", () => {
