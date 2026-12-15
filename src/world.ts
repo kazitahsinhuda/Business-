@@ -1,4 +1,5 @@
 import { LUXURY_CATALOG, type GameState } from "./model";
+import { marketPrice } from "./expansion";
 
 export type WorldEvent = {
   id: string;
@@ -34,7 +35,7 @@ export function dailyLuxuryUpkeep(state: GameState): number {
 export function calculateNetWorth(state: GameState): number {
   const businessValue = state.businesses.reduce((sum, item) => sum + item.purchaseCost + (item.level - 1) * item.purchaseCost * 0.35, 0);
   const propertyValue = state.properties.reduce((sum, item) => sum + item.purchaseCost, 0);
-  const investmentValue = state.investments.reduce((sum, item) => sum + item.shares * 0, 0);
+  const investmentValue = state.investments.reduce((sum, item) => sum + item.shares * marketPrice(item.id, state.day), 0);
   const luxuryValue = state.luxuryAssets.reduce((sum, id) => sum + (LUXURY_CATALOG.find((item) => item.id === id)?.price ?? 0), 0);
   return Math.round(state.cash + businessValue + propertyValue + investmentValue + luxuryValue - state.debt);
 }
