@@ -43,6 +43,9 @@ export type GameState = {
   properties: PropertyHolding[];
   investments: InvestmentHolding[];
   debt: number;
+  worldEventId: string;
+  luxuryAssets: string[];
+  prestige: number;
   log: string[];
 };
 
@@ -64,6 +67,9 @@ export const STARTING_STATE: GameState = {
   properties: [],
   investments: [],
   debt: 0,
+  worldEventId: "steady-market",
+  luxuryAssets: [],
+  prestige: 0,
   log: ["Day 1: A new chapter begins. You have $1,200 and a steady job."]
 };
 
@@ -88,3 +94,10 @@ export const INVESTMENT_CATALOG = [
 export function cloneInitialState(): GameState {
   return structuredClone(STARTING_STATE);
 }
+
+export const LUXURY_CATALOG = [
+  { id: "executive-car", name: "Executive Car", price: 18000, upkeep: 18, prestige: 2, description: "A premium vehicle for the next level of business." },
+  { id: "sports-car", name: "Sports Car", price: 65000, upkeep: 55, prestige: 5, description: "A high-performance symbol of success." },
+  { id: "penthouse", name: "Skyline Penthouse", price: 120000, upkeep: 95, prestige: 8, description: "A landmark home above the city." },
+  { id: "yacht", name: "Private Yacht", price: 250000, upkeep: 160, prestige: 12, description: "A serious luxury purchase for a major empire." }
+] as const;
