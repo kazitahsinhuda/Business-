@@ -1,8 +1,9 @@
 import "./style.css";
 import { advanceDay, buyBusiness, dailyBusinessProfit, hireEmployee, upgradeBusiness, upgradeCost } from "./economy";
-import { BUSINESS_CATALOG, INVESTMENT_CATALOG, PROPERTY_CATALOG, type GameState } from "./model";
+import { BUSINESS_CATALOG, INVESTMENT_CATALOG, LUXURY_CATALOG, PROPERTY_CATALOG, type GameState } from "./model";
 import { buyProperty, buyShares, dailyInvestmentValue, marketPrice, repayLoan, sellShares, takeLoan } from "./expansion";
 import { loadGame, saveGame } from "./save";
+import { buyLuxury, calculateNetWorth, dailyLuxuryUpkeep, empireRank, getWorldEvent } from "./world";
 
 const root = document.querySelector<HTMLDivElement>("#app");
 if (!root) throw new Error("App root was not found.");
@@ -25,11 +26,16 @@ function persist(): void {
 }
 
 function render(): void {
-  const owned = state.businesses.reduce((sum, business) => sum + dailyBusinessProfit(business), 0);
+  const baseOwned = state.businesses.reduce((sum, business) => sum + dailyBusinessProfit(business), 0);
+  const worldEvent = getWorldEvent(state.day);
+  const owned = Math.round(baseOwned * worldEvent.businessMultiplier);
+  const luxuryUpkeep = dailyLuxuryUpkeep(state);
+  const netWorth = calculateNetWorth(state);
+  const rank = empireRank(netWorth);
   const propertyNet = state.properties.reduce((sum, property) => sum + property.rent - property.maintenance, 0);
   const interest = Math.ceil(state.debt * 0.005);
   const taxable = Math.max(0, state.job.salary + owned + propertyNet);
-  const dailyNet = state.job.salary + owned + propertyNet - 65 - interest - Math.floor(taxable * 0.08);
+  const dailyNet = state.job.salary + owned + propertyNet - 65 - interest - luxuryUpkeep - Math.floor(taxable * 0.08);
   const portfolioValue = dailyInvestmentValue(state);
   root!.innerHTML = `
     <div class="shell">
@@ -114,6 +120,28 @@ function render(): void {
               }).join("")}
             </section>
 
+            <section class="panel expansion-panel">
+              <div class="section-heading"><div><p class="eyebrow">PHASE 06 · LIVING WORLD</p><h2>City pulse</h2></div><span class="tag">DAY ${state.day}</span></div>
+              <article class="world-event"><strong>${escapeHtml(worldEvent.name)}</strong><p>${escapeHtml(worldEvent.description)}</p><small>Business income modifier: ${Math.round((worldEvent.businessMultiplier - 1) * 100)}%</small></article>
+              <p class="muted">The city changes as time passes. Different conditions affect the income your businesses generate.</p>
+            </section>
+
+            <section class="panel expansion-panel">
+              <div class="section-heading"><div><p class="eyebrow">PHASE 07 · LUXURY & LIFESTYLE</p><h2>Live the success</h2></div><span class="count">${state.luxuryAssets.length} owned</span></div>
+              <div class="finance-summary"><div><span>Daily luxury upkeep</span><strong>${money(luxuryUpkeep)}</strong></div><div><span>Luxury assets</span><strong>${state.luxuryAssets.length}</strong></div></div>
+              <p class="muted">Luxury purchases are permanent assets, but each one adds daily upkeep. Buy only when your cash flow can support it.</p>
+              ${LUXURY_CATALOG.map((item) => {
+                const ownedLuxury = state.luxuryAssets.includes(item.id);
+                return `<article class="luxury-row"><div><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.description)}</span><small>Upkeep ${money(item.upkeep)}/day · Prestige +${item.prestige}</small></div><b>${money(item.price)}</b><button class="secondary" data-action="luxury" data-id="${item.id}" ${ownedLuxury || state.cash < item.price ? "disabled" : ""}>${ownedLuxury ? "Owned" : state.cash < item.price ? "Not enough cash" : "Purchase"}</button></article>`;
+              }).join("")}
+            </section>
+
+            <section class="panel expansion-panel">
+              <div class="section-heading"><div><p class="eyebrow">PHASE 08 · ENDLESS EMPIRE</p><h2>Your empire status</h2></div><span class="tag">NO FINAL LEVEL</span></div>
+              <div class="empire-score"><span>ESTIMATED NET WORTH</span><strong>${money(netWorth)}</strong><b>${escapeHtml(rank.title)}</b></div>
+              <div class="finance-summary"><div><span>Prestige points</span><strong>${state.prestige}</strong></div><div><span>Next milestone</span><strong>${rank.next ? money(rank.next) : "Top rank"}</strong></div></div>
+              <p class="muted">Your net worth includes cash, businesses, property, investments and luxury assets, minus debt. New milestones unlock as your empire grows. There is no fixed ending.</p>
+            </section>
             <section class="panel">
               <div class="section-heading"><div><p class="eyebrow">THE WORLD MOVES</p><h2>Daily report</h2></div><span class="tag">LIVE LEDGER</span></div>
               <div class="ledger">${state.log.map((line) => `<p><span>›</span>${escapeHtml(line)}</p>`).join("")}</div>
@@ -157,6 +185,7 @@ root.addEventListener("click", (event) => {
   else if (action === "sell" && id) result = sellShares(state, id, 1);
   else if (action === "loan") result = takeLoan(state, Number(target.dataset.amount));
   else if (action === "repay") result = repayLoan(state, Number(target.dataset.amount));
+  else if (action === "luxury" && id) result = buyLuxury(state, id);
   else return;
   notice = result.message;
   persist();
