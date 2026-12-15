@@ -43,6 +43,31 @@ export function hireEmployee(state: GameState, id: string): ActionResult {
   return { ok: true, message: "New team member hired." };
 }
 
+export function branchCost(state: GameState, business: Business): number {
+  return Math.round(business.purchaseCost * (1.15 + state.businesses.length * 0.15));
+}
+
+export function openBranch(state: GameState, id: string): ActionResult {
+  const source = state.businesses.find((entry) => entry.id === id);
+  if (!source) return { ok: false, message: "Business not found." };
+  if (state.businesses.length >= 100) return { ok: false, message: "Your current management limit is 100 locations." };
+  const cost = branchCost(state, source);
+  if (state.cash < cost) return { ok: false, message: `Opening this branch costs ${cost.toLocaleString()}.` };
+  const branchNumber = state.businesses.length + 1;
+  const branch: Business = {
+    ...source,
+    id: `${source.id}-branch-${branchNumber}`,
+    name: `${source.name} Branch ${branchNumber}`,
+    purchaseCost: cost,
+    level: 1,
+    employees: 1
+  };
+  state.cash -= cost;
+  state.businesses.push(branch);
+  addLog(state, `Opened ${branch.name}. Your company now operates ${state.businesses.length} locations.`);
+  return { ok: true, message: `${branch.name} is open.` };
+}
+
 export function dailyBusinessProfit(business: Business): number {
   const scale = 1 + (business.level - 1) * 0.55;
   const extraWages = Math.max(0, business.employees - 1) * 28;
