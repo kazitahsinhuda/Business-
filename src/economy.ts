@@ -1,6 +1,7 @@
 import { BUSINESS_CATALOG, type Business, type GameState } from "./model";
 import { dailyDebtInterest, dailyPropertyIncome } from "./expansion";
 import { dailyLuxuryUpkeep, dailyWorldBusinessIncome, getWorldEvent, refreshEmpireProgress } from "./world";
+import { headquartersBusinessBonus, refreshAchievements } from "./progression";
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -82,7 +83,8 @@ export function advanceDay(state: GameState): ActionResult {
   const salary = state.job.salary;
   const livingCosts = 65;
   const baseBusinessIncome = state.businesses.reduce((total, business) => total + dailyBusinessProfit(business), 0);
-  const businessIncome = dailyWorldBusinessIncome(state, baseBusinessIncome);
+  const managedBusinessIncome = Math.round(baseBusinessIncome * headquartersBusinessBonus(state.headquartersLevel));
+  const businessIncome = dailyWorldBusinessIncome(state, managedBusinessIncome);
   const luxuryUpkeep = dailyLuxuryUpkeep(state);
   const event = getWorldEvent(state.day);
   const propertyNet = dailyPropertyIncome(state);
@@ -96,6 +98,7 @@ export function advanceDay(state: GameState): ActionResult {
   state.day += 1;
   state.daysInRole += 1;
   refreshEmpireProgress(state);
+  refreshAchievements(state);
 
   if (state.daysInRole >= state.job.promotionDays) {
     const previous = state.job.title;
