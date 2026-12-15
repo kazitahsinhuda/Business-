@@ -46,7 +46,20 @@ describe("Project Empire economy", () => {
     expect(state.day).toBe(8);
   });
 
-  it("opens additional branches with unique locations and increasing costs", () => {\n    const state = cloneInitialState();\n    buyBusiness(state, "coffee-cart");\n    const source = state.businesses[0];\n    const cost = branchCost(state, source);\n    expect(openBranch(state, source.id).ok).toBe(true);\n    expect(state.businesses).toHaveLength(2);\n    expect(state.businesses[1].id).not.toBe(source.id);\n    expect(state.businesses[1].name).toContain("Branch");\n    expect(state.cash).toBe(2000 - cost);\n  });\n\n  it("hires staff and charges the signing cost", () => {
+  it("opens additional branches with unique locations and increasing costs", () => {
+    const state = cloneInitialState();
+    buyBusiness(state, "coffee-cart");
+    const source = state.businesses[0];
+    state.cash = 2000;
+    const cost = branchCost(state, source);
+    expect(openBranch(state, source.id).ok).toBe(true);
+    expect(state.businesses).toHaveLength(2);
+    expect(state.businesses[1].id).not.toBe(source.id);
+    expect(state.businesses[1].name).toContain("Branch");
+    expect(state.cash).toBe(2000 - cost);
+  });
+
+  it("hires staff and charges the signing cost", () => {
     const state = cloneInitialState();
     buyBusiness(state, "coffee-cart");
     expect(hireEmployee(state, "coffee-cart").ok).toBe(true);
