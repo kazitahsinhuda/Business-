@@ -240,7 +240,7 @@ function applyScreen(): void {
   const side = rootElement.querySelector<HTMLElement>(".side-column");
   const advance = side?.querySelector(".advance-card");
   const market = side?.querySelector(".market-panel");
-  const show = (element: Element | null, visible: boolean) => { if (element) (element as HTMLElement).hidden = !visible; };
+  const show = (element: Element | null | undefined, visible: boolean) => { if (element) (element as HTMLElement).hidden = !visible; };
   const panelScreen = (panel: HTMLElement): string => {
     const title = panel.querySelector("h2")?.textContent?.toLowerCase() ?? "";
     if (title.includes("day job") || title.includes("business")) return "business";
