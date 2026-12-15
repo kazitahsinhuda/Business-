@@ -14,7 +14,10 @@ export function loadGame(storage: Pick<Storage, "getItem"> = localStorage): Game
       ...legacy,
       properties: Array.isArray(legacy.properties) ? legacy.properties : [],
       investments: Array.isArray(legacy.investments) ? legacy.investments : [],
-      debt: typeof legacy.debt === "number" && Number.isFinite(legacy.debt) && legacy.debt >= 0 ? legacy.debt : 0
+      debt: typeof legacy.debt === "number" && Number.isFinite(legacy.debt) && legacy.debt >= 0 ? legacy.debt : 0,
+      worldEventId: typeof legacy.worldEventId === "string" ? legacy.worldEventId : "steady-market",
+      luxuryAssets: Array.isArray(legacy.luxuryAssets) ? legacy.luxuryAssets.filter((id): id is string => typeof id === "string") : [],
+      prestige: typeof legacy.prestige === "number" && Number.isFinite(legacy.prestige) && legacy.prestige >= 0 ? legacy.prestige : 0
     };
   } catch {
     return cloneInitialState();
