@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { advanceDay, buyBusiness, hireEmployee, upgradeBusiness } from "../src/economy";
+import { cloneInitialState } from "../src/model";
+
+describe("Project Empire economy", () => {
+  it("starts with the intended first-day profile", () => {
+    const state = cloneInitialState();
+    expect(state.day).toBe(1);
+    expect(state.cash).toBe(1200);
+    expect(state.job.salary).toBe(180);
+  });
+
+  it("rejects a purchase the player cannot afford", () => {
+    const state = cloneInitialState();
+    state.cash = 899;
+    expect(buyBusiness(state, "coffee-cart").ok).toBe(false);
+    expect(state.businesses).toHaveLength(0);
+  });
+
+  it("purchases a business and deducts its cost", () => {
+    const state = cloneInitialState();
+    expect(buyBusiness(state, "coffee-cart").ok).toBe(true);
+    expect(state.cash).toBe(300);
+    expect(state.businesses).toHaveLength(1);
+  });
+
+  it("rejects duplicate business ownership", () => {
+    const state = cloneInitialState();
+    buyBusiness(state, "coffee-cart");
+    expect(buyBusiness(state, "coffee-cart").ok).toBe(false);
+    expect(state.businesses).toHaveLength(1);
+  });
+
+  it("advances a day and applies salary and living costs", () => {
+    const state = cloneInitialState();
+    advanceDay(state);
+    expect(state.day).toBe(2);
+    expect(state.cash).toBe(1315);
+  });
+
+  it("promotes the player after the required work days", () => {
+    const state = cloneInitialState();
+    for (let i = 0; i < 7; i++) advanceDay(state);
+    expect(state.job.title).toBe("Office Coordinator");
+    expect(state.job.salary).toBe(245);
+    expect(state.day).toBe(8);
+  });
+
+  it("requires cash before hiring or upgrading", () => {
+    const state = cloneInitialState();
+    buyBusiness(state, "coffee-cart");
+    expect(hireEmployee(state, "coffee-cart").ok).toBe(false);
+    expect(upgradeBusiness(state, "coffee-cart").ok).toBe(false);
+  });
+});
