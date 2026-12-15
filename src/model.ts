@@ -18,6 +18,19 @@ export type Business = {
   employees: number;
 };
 
+export type Property = {
+  id: string;
+  name: string;
+  type: string;
+  purchaseCost: number;
+  rent: number;
+  maintenance: number;
+};
+
+export type PropertyHolding = Property & { purchasedOn: number };
+
+export type InvestmentHolding = { id: string; shares: number; averageCost: number };
+
 export type GameState = {
   version: 1;
   playerName: string;
@@ -27,6 +40,9 @@ export type GameState = {
   job: Job;
   daysInRole: number;
   businesses: Business[];
+  properties: PropertyHolding[];
+  investments: InvestmentHolding[];
+  debt: number;
   log: string[];
 };
 
@@ -45,6 +61,9 @@ export const STARTING_STATE: GameState = {
   },
   daysInRole: 0,
   businesses: [],
+  properties: [],
+  investments: [],
+  debt: 0,
   log: ["Day 1: A new chapter begins. You have $1,200 and a steady job."]
 };
 
@@ -52,6 +71,18 @@ export const BUSINESS_CATALOG = [
   { id: "coffee-cart", name: "Coffee Cart", kind: "Food & Drink", purchaseCost: 900, revenue: 145, supplies: 42, wages: 38 },
   { id: "corner-store", name: "Corner Store", kind: "Retail", purchaseCost: 2400, revenue: 280, supplies: 105, wages: 72 },
   { id: "design-studio", name: "Design Studio", kind: "Services", purchaseCost: 5200, revenue: 510, supplies: 55, wages: 190 }
+] as const;
+
+export const PROPERTY_CATALOG: Property[] = [
+  { id: "studio-flat", name: "Studio Apartment", type: "Residential", purchaseCost: 6000, rent: 58, maintenance: 13 },
+  { id: "city-apartment", name: "City Apartment", type: "Residential", purchaseCost: 14500, rent: 132, maintenance: 29 },
+  { id: "small-office", name: "Small Office Unit", type: "Commercial", purchaseCost: 22000, rent: 205, maintenance: 48 }
+];
+
+export const INVESTMENT_CATALOG = [
+  { id: "broad-market", name: "Broad Market Fund", price: 500, risk: "Low", volatility: 0.012 },
+  { id: "tech-shares", name: "Technology Shares", price: 250, risk: "High", volatility: 0.035 },
+  { id: "green-energy", name: "Green Energy Fund", price: 350, risk: "Medium", volatility: 0.022 }
 ] as const;
 
 export function cloneInitialState(): GameState {
