@@ -19,3 +19,15 @@
 .empire-score span{font-size:9px;letter-spacing:1.3px;color:var(--muted);font-weight:800}
 .empire-score strong{font:700 29px 'Space Grotesk';color:#f4c76b}
 .empire-score b{font-size:12px;color:var(--green)}
+
+.contract-card{padding:14px 0;border-top:1px solid var(--line)}
+.contract-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.contract-heading strong{font-size:12px}
+.contract-heading b{font:700 14px 'Space Grotesk';color:#f0c56b}
+.contract-card>p{font-size:10px;color:var(--muted);line-height:1.5;margin:7px 0}
+.contract-claim{width:100%;margin-top:10px}
+.contract-claim:disabled,.hq-upgrade:disabled{opacity:.45;cursor:not-allowed}
+.hq-upgrade{margin-top:14px}
+.achievement-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.achievement-title{width:100%;font-size:11px;margin-bottom:3px}
+.achievement-chip{font-size:10px;color:#f4c76b;background:#332d22;border:1px solid #705c34;border-radius:20px;padding:7px 10px}
