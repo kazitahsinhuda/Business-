@@ -1,5 +1,5 @@
 import "./style.css";
-import { advanceDay, buyBusiness, dailyBusinessProfit, hireEmployee, upgradeBusiness, upgradeCost } from "./economy";
+import { advanceDay, branchCost, buyBusiness, dailyBusinessProfit, hireEmployee, openBranch, upgradeBusiness, upgradeCost } from "./economy";
 import { BUSINESS_CATALOG, INVESTMENT_CATALOG, LUXURY_CATALOG, PROPERTY_CATALOG, type GameState } from "./model";
 import { buyProperty, buyShares, dailyInvestmentValue, marketPrice, repayLoan, sellShares, takeLoan } from "./expansion";
 import { loadGame, saveGame } from "./save";
@@ -78,7 +78,7 @@ function render(): void {
                   <div class="business-icon">${business.kind === "Retail" ? "▦" : business.kind === "Services" ? "✦" : "☕"}</div>
                   <div class="business-detail"><strong>${escapeHtml(business.name)}</strong><span>Level ${business.level} · ${business.employees} team member${business.employees === 1 ? "" : "s"}</span><small>Revenue ${money(Math.round(business.revenue * (1 + (business.level - 1) * .55)))} · Operating costs ${money(Math.round(business.supplies * (1 + (business.level - 1) * .55) + business.wages + Math.max(0, business.employees - 1) * 28))}</small></div>
                   <div class="profit"><strong class="${dailyBusinessProfit(business) >= 0 ? "positive" : "negative"}">${dailyBusinessProfit(business) >= 0 ? "+" : ""}${money(dailyBusinessProfit(business))}</strong><span>daily net</span></div>
-                  <div class="business-actions"><button class="secondary" data-action="hire" data-id="${business.id}">Hire team</button><button class="secondary" data-action="upgrade" data-id="${business.id}">Upgrade · ${money(upgradeCost(business))}</button></div>
+                  <div class="business-actions"><button class="secondary" data-action="hire" data-id="${business.id}">Hire team</button><button class="secondary" data-action="upgrade" data-id="${business.id}">Upgrade · ${money(upgradeCost(business))}</button><button class="secondary" data-action="branch" data-id="${business.id}">Open branch · ${money(branchCost(state, business))}</button></div>
                 </article>`).join("") : `<div class="empty-state"><div class="empty-icon">＋</div><strong>Your empire is waiting.</strong><p>Buy your first business below and start earning beyond your salary.</p></div>`}
             </section>
 
@@ -180,6 +180,7 @@ root.addEventListener("click", (event) => {
   else if (action === "buy" && id) result = buyBusiness(state, id);
   else if (action === "upgrade" && id) result = upgradeBusiness(state, id);
   else if (action === "hire" && id) result = hireEmployee(state, id);
+  else if (action === "branch" && id) result = openBranch(state, id);
   else if (action === "property" && id) result = buyProperty(state, id);
   else if (action === "invest" && id) result = buyShares(state, id, 1);
   else if (action === "sell" && id) result = sellShares(state, id, 1);
